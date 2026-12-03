@@ -82,3 +82,16 @@ systemctl is-active usbip-server.service usbip-web-manager.service
 - `GET /api/status` 查詢服務狀態、已綁定的裝置、目前連線的裝置及離線規則。
 - `POST /api/devices` 更新選取的裝置以及要保留的離線規則。
 - `POST /api/service` 支援 `start`、`restart`、`stop` 和 `reload`。
+
+## 致謝與參考資料
+
+本頁的安裝步驟依本專案的 `usbip-whiptail.sh` 與 `install-pi.sh` 整理。`usbip-whiptail.sh` 收錄的是樹莓派上的部署版本，其更早的來源目前未能確認。
+
+感謝下列工具及文件的維護者：
+
+- [Linux 核心 USB/IP 工具文件](https://github.com/torvalds/linux/blob/master/tools/usb/usbip/README) 說明 `usbipd`、裝置綁定與遠端連接。
+- [systemctl 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) 與 [systemd.device 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemd.device.html) 說明服務開機啟動，以及透過 udev 的 `SYSTEMD_WANTS` 在裝置插入時啟動服務。
+- [Debian 的 Whiptail 手冊](https://manpages.debian.org/testing/whiptail/whiptail.1.en.html) 說明終端機選單與核取清單。
+- [Flutter Web 官方部署文件](https://docs.flutter.dev/deployment/web) 說明如何建置網頁與 `build/web/` 輸出位置。
+
+另可參考 [mozram/usbip-autobind](https://github.com/mozram/usbip-autobind)，這是另一份將樹莓派用作 USB/IP 主機、以 Python 實作自動綁定的教學。
