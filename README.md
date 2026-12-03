@@ -1,56 +1,81 @@
 # USBIP-PLUS
 
-Flutter Web UI and a small Python API for the existing USB/IP server setup.
-The API only binds to the selected Raspberry Pi LAN address; it does not bind
-to `tailscale0` or `0.0.0.0`.
+在樹莓派上分享 USB 裝置。可用 Whiptail 終端機選單管理，也可另外安裝區網網頁介面。
 
-## Set up USB/IP on the Raspberry Pi
+| 你的情況 | 該怎麼做 |
+| --- | --- |
+| 已有 Whiptail 選單，只想用終端機管理 | 選 `5` 查看 USB/IP 服務狀態。服務已在執行就可以繼續使用，無需執行 `install-pi.sh`。 |
+| 第一次安裝 USB/IP | 用 Whiptail 選項 `2` 安裝，再用選項 `3` 設定要自動綁定的裝置。 |
+| 想新增網頁管理 | 先完成 USB/IP 安裝，再依下方步驟執行 `install-pi.sh`。 |
+| 已能從同一區網開啟並操作管理頁面 | 沿用現有網址即可，無需重裝。 |
 
-Copy `usbip-whiptail.sh` to the Pi and run `sudo bash usbip-whiptail.sh`.
-Select the Raspberry Pi installation option (2) to enable `usbip-server.service`
-at boot. Use option 3 to select USB devices for automatic binding when plugged in.
-Automatic startup and binding use systemd and udev.
+## 1. 安裝與使用 Whiptail 選單
 
-## Build on a machine with Flutter
-
-```sh
-cd usbip-web-manager
-flutter pub get
-flutter build web --release
-```
-
-Copy `install-pi.sh`, `backend/server.py`, and `build/web/` to a directory on the
-Pi, keeping those relative paths. From that directory, run the installer with the
-Pi's LAN address. It installs the web files under `/opt/usbip-web-manager/` and
-enables `usbip-web-manager.service` at boot:
+如果樹莓派已安裝 Whiptail 管理腳本，可直接開啟：
 
 ```sh
-sudo bash install-pi.sh 192.168.123.248
+sudo /usr/local/sbin/usbip-whiptail
 ```
 
-Reserve that address in the router's DHCP settings. Do not create a router port
-forward for this service. The web UI is plain HTTP and is intended only for a
-trusted home LAN.
+第一次安裝時，在樹莓派下載專案並執行腳本：
 
-The installer disables login. Anyone who can reach the Pi's selected LAN IP and
-port can view USB devices and control USB/IP services. It runs the API as root
-because USB/IP and systemd management require privileges; the API exposes only
-fixed operations and never accepts shell commands from the browser.
+```sh
+git clone https://github.com/sos19941015/USBIP-PLUS.git
+cd USBIP-PLUS
+sudo bash usbip-whiptail.sh
+```
 
-Open `http://192.168.123.248:8787` from a device on the same LAN. Do not forward
-this port from the internet or use an untrusted Wi-Fi network.
+1. 選 `2` 安裝樹莓派伺服器套件與自動綁定服務。安裝後，`usbip-server.service` 會立即啟動，之後每次開機也會自動啟動。
+2. 插入要分享的 USB 裝置，選 `3`，用空白鍵勾選裝置並確認。儲存後會嘗試立即綁定，之後插入符合規則的裝置也會自動綁定。
+3. 選 `5` 查看 USB/IP 服務與匯出狀態。
 
-The device list reads USB devices attached to this Pi. Search filters the
-currently connected devices and saved offline rules by name, bus ID, VID/PID,
-or serial; the refresh button scans the Pi again. This does not discover other
-USB/IP servers on the network.
+USB/IP 服務由 systemd 管理。裝置插入時，由 udev 觸發自動綁定。Whiptail 選單需要手動開啟。
 
-## API
+## 2. 加裝網頁管理介面（選用）
 
-- `GET /api/status` returns service state, bound exports, connected USB devices,
-  and saved offline identities.
-- `POST /api/devices` updates connected selections and the offline identities
-  to keep.
-- `POST /api/service` supports `start`, `restart`, `stop`, and `reload`.
+1. 先確認樹莓派已完成上面的 USB/IP 安裝。
+2. 在裝有 Flutter 的電腦上，從含有 `pubspec.yaml` 的 `USBIP-PLUS` 專案根目錄建置網頁：
 
-The API has no authentication and must only be reachable on a trusted LAN.
+   ```sh
+   flutter pub get
+   flutter build web --release
+   ```
+
+3. 如果在另一台電腦建置，把下列檔案與目錄複製到樹莓派的同一個資料夾，保留相對路徑。如果在樹莓派建置，留在專案根目錄即可。
+
+   ```text
+   install-pi.sh
+   backend/server.py
+   build/web/          （整個資料夾）
+   ```
+
+4. 在樹莓派進入含有 `install-pi.sh` 的資料夾。用 `ip -4 -br addr` 查詢區網 IPv4 位址，將下列指令中的範例 IP 換成樹莓派的實際 IP，再執行：
+
+   ```sh
+   sudo bash install-pi.sh 192.168.123.248
+   ```
+
+5. 在同一區網用瀏覽器開啟 `http://192.168.123.248:8787`，網址中的 IP 也要換成安裝時指定的位址。
+
+安裝器會把網頁檔案放到 `/opt/usbip-web-manager/`，並設定 `usbip-web-manager.service` 立即啟動、每次開機自動啟動。開機後背景服務會自動提供網頁，瀏覽器要手動開啟。
+
+## 確認開機自動啟動與目前狀態
+
+在樹莓派執行：
+
+```sh
+systemctl is-enabled usbip-server.service usbip-web-manager.service
+systemctl is-active usbip-server.service usbip-web-manager.service
+```
+
+兩個指令都依序顯示 USB/IP 服務與網頁服務的結果。`enabled` 表示隨開機啟動，`active` 表示目前正在執行。若只安裝了 Whiptail 與 USB/IP，查詢網頁服務時會顯示找不到或未執行。
+
+網頁只監聽安裝時指定的樹莓派區網位址，使用 HTTP 且沒有登入驗證。能連到該位址和連接埠的人都可以查看裝置及控制 USB/IP 服務。請只在可信任的區網使用，避免在路由器對外轉發 `8787`。可在路由器保留樹莓派的 DHCP 位址，避免重開機後網址失效。
+
+## 網頁功能與 API
+
+網頁會列出接在這台樹莓派上的 USB 裝置及儲存的離線規則。可依裝置名稱、Bus ID、VID/PID 或序號搜尋。重新整理會再次掃描這台樹莓派的裝置。
+
+- `GET /api/status` 查詢服務狀態、已綁定的裝置、目前連線的裝置及離線規則。
+- `POST /api/devices` 更新選取的裝置以及要保留的離線規則。
+- `POST /api/service` 支援 `start`、`restart`、`stop` 和 `reload`。
