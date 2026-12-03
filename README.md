@@ -8,6 +8,7 @@
 | 第一次在一般 Linux 主機安裝 USB/IP | 選 `1` 安裝 Linux 伺服器套件與自動綁定服務。此選項使用 Ubuntu 的通用核心工具套件。 |
 | 第一次在樹莓派安裝 USB/IP | 選 `2` 安裝樹莓派伺服器套件與自動綁定服務。 |
 | 想讓指定 USB 裝置在開機後自動分享 | 先插上裝置，再用選項 `3` 勾選並儲存。下次開機或重新插入時會自動綁定並匯出。 |
+| 想用 Windows 連線 | 在 Windows 安裝 [usbip-win2](https://github.com/vadimgrn/usbip-win2)，再依下方步驟連接已匯出的 USB 裝置。 |
 | 想新增網頁管理 | 先完成 USB/IP 安裝並建置網頁，再選 Whiptail 選項 `7`。也可以直接執行 `install-pi.sh`。 |
 | 已能從同一區網開啟並操作管理頁面 | 沿用現有網址即可，無需重裝。 |
 
@@ -46,7 +47,32 @@ usbip list --remote=127.0.0.1
 sudo journalctl -b -u 'usbip-autobind@*'
 ```
 
-## 2. 在樹莓派加裝網頁管理介面（選用）
+## 2. 在 Windows 連接 USB 裝置
+
+Windows 客戶端推薦使用 [usbip-win2](https://github.com/vadimgrn/usbip-win2)。先在 Linux 主機或樹莓派用選項 `3` 分享裝置，再從與伺服器同一區網的 Windows 電腦操作。
+
+1. 到 [usbip-win2 Releases](https://github.com/vadimgrn/usbip-win2/releases) 下載符合 Windows 架構的官方簽署版安裝程式。依上游建議先建立系統還原點，安裝時 USB 集線器可能會短暫重啟。
+2. 安裝完成後開啟 PowerShell，用下列指令列出伺服器已匯出的裝置。將範例 IP 換成 USB/IP 伺服器的區網 IP。
+
+   ```powershell
+   usbip.exe list -r 192.168.123.248
+   ```
+
+3. 找到裝置的 Bus ID，將下列範例的 `3-2` 換成你的 Bus ID 再連接。成功後，Windows 會偵測到這個 USB 裝置，指令會回報連接埠編號。
+
+   ```powershell
+   usbip.exe attach -r 192.168.123.248 -b 3-2
+   ```
+
+4. 要中斷連線時，用 `attach` 回報的連接埠編號。下例中的 `1` 是 Windows 客戶端的連接埠編號。
+
+   ```powershell
+   usbip.exe detach -p 1
+   ```
+
+這組指令直接連到 USB/IP 伺服器。只需要連接 USB 裝置的話，可略過網頁管理介面的安裝。
+
+## 3. 在樹莓派加裝網頁管理介面（選用）
 
 1. 先確認樹莓派已完成上面的 USB/IP 安裝。
 2. 在裝有 Flutter 的電腦上，從含有 `pubspec.yaml` 的 `USBIP-PLUS` 專案根目錄建置網頁：
@@ -104,6 +130,7 @@ systemctl is-active usbip-server.service usbip-web-manager.service
 
 感謝下列工具及文件的維護者：
 
+- [vadimgrn/usbip-win2](https://github.com/vadimgrn/usbip-win2) 提供本專案推薦的 Windows 客戶端與連線說明。其 [Ubuntu／Raspberry Pi 伺服器教學](https://github.com/vadimgrn/usbip-win2#set-up-usbip-server-on-ubuntu-linux) 也列出與本專案相符的 USB/IP 基礎套件和模組設定，可作為伺服器安裝的參考。
 - [Linux 核心 USB/IP 工具文件](https://github.com/torvalds/linux/blob/master/tools/usb/usbip/README) 說明 `usbipd`、裝置綁定與遠端連接。
 - [systemctl 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) 與 [systemd.device 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemd.device.html) 說明服務開機啟動，以及透過 udev 的 `SYSTEMD_WANTS` 在裝置插入時啟動服務。
 - [Debian 的 Whiptail 手冊](https://manpages.debian.org/testing/whiptail/whiptail.1.en.html) 說明終端機選單與核取清單。
