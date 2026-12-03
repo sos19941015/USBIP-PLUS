@@ -93,5 +93,3 @@ systemctl is-active usbip-server.service usbip-web-manager.service
 - [systemctl 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html) 與 [systemd.device 手冊](https://www.freedesktop.org/software/systemd/man/latest/systemd.device.html) 說明服務開機啟動，以及透過 udev 的 `SYSTEMD_WANTS` 在裝置插入時啟動服務。
 - [Debian 的 Whiptail 手冊](https://manpages.debian.org/testing/whiptail/whiptail.1.en.html) 說明終端機選單與核取清單。
 - [Flutter Web 官方部署文件](https://docs.flutter.dev/deployment/web) 說明如何建置網頁與 `build/web/` 輸出位置。
-
-另可參考 [mozram/usbip-autobind](https://github.com/mozram/usbip-autobind)，這是另一份將樹莓派用作 USB/IP 主機、以 Python 實作自動綁定的教學。
