@@ -270,6 +270,37 @@ daemon_menu() {
     esac
 }
 
+install_web_manager() {
+    require_native_usb_host || return 0
+
+    local default_dir project_dir lan_ip install_log
+    default_dir=$(dirname -- "${BASH_SOURCE[0]}")
+    if [[ ! -f $default_dir/install-pi.sh ]]; then
+        default_dir=$PWD
+    fi
+
+    project_dir=$(whiptail --title "$APP_NAME" --inputbox \
+        '請輸入網頁專案資料夾的路徑，內含 install-pi.sh、backend/server.py 與已建置的 build/web/。' \
+        10 78 "$default_dir" 3>&1 1>&2 2>&3) || return 0
+    if [[ -z $project_dir || ! -f $project_dir/install-pi.sh || ! -f $project_dir/backend/server.py || ! -f $project_dir/build/web/index.html ]]; then
+        whiptail --msgbox '找不到安裝腳本、後端或已建置的網頁。請確認專案路徑，並先執行 flutter build web --release。' 10 78
+        return 0
+    fi
+
+    lan_ip=$(whiptail --title "$APP_NAME" --inputbox \
+        '請輸入這台主機的區網 IPv4 位址（可用 ip -4 -br addr 查詢）。網頁沒有登入驗證，請只在可信任的區網使用。' \
+        10 78 '' 3>&1 1>&2 2>&3) || return 0
+
+    install_log=$(mktemp)
+    if (cd -- "$project_dir" && bash ./install-pi.sh "$lan_ip") >"$install_log" 2>&1; then
+        whiptail --title "$APP_NAME" --msgbox \
+            "網頁服務已啟動，且會隨開機啟動。請在同一區網開啟 http://$lan_ip:8787" 10 78
+    else
+        whiptail --title '網頁安裝失敗' --scrolltext --textbox "$install_log" 18 78
+    fi
+    rm -f -- "$install_log"
+}
+
 main() {
     need_root
     if [[ ${1:-} == --daemon ]]; then
@@ -295,6 +326,7 @@ main() {
             '4' '管理 USB/IP 守護程序' \
             '5' '查看 USB/IP 與匯出狀態' \
             '6' '立即重新載入伺服器規則與服務' \
+            '7' '安裝網頁管理介面（選用）' \
             '0' '離開' 3>&1 1>&2 2>&3) in
             1) require_native_usb_host && install_linux_dependencies && install_runtime && whiptail --msgbox 'Linux 伺服器套件與服務安裝完成。' 8 56 ;;
             2) require_native_usb_host && install_pi_dependencies && install_runtime && whiptail --msgbox '樹莓派伺服器套件與服務安裝完成。' 8 58 ;;
@@ -302,6 +334,7 @@ main() {
             4) ensure_server_runtime && daemon_menu ;;
             5) show_status ;;
             6) ensure_server_runtime && systemctl daemon-reload && udevadm control --reload-rules && modprobe -a usbip-core usbip-host && systemctl restart usbip-server.service && whiptail --msgbox '規則與服務已重新載入。' 8 50 ;;
+            7) install_web_manager ;;
             0|'') exit 0 ;;
         esac
     done

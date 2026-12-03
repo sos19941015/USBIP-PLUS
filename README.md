@@ -7,7 +7,7 @@
 | 已有 Whiptail 選單，只想用終端機管理 | 選 `5` 查看 USB/IP 服務狀態。服務已在執行就可以繼續使用，無需執行 `install-pi.sh`。 |
 | 第一次在一般 Linux 主機安裝 USB/IP | 選 `1` 安裝 Linux 伺服器套件與自動綁定服務。此選項使用 Ubuntu 的通用核心工具套件。 |
 | 第一次在樹莓派安裝 USB/IP | 選 `2` 安裝樹莓派伺服器套件與自動綁定服務。 |
-| 想新增網頁管理 | 先完成 USB/IP 安裝，再依下方步驟執行 `install-pi.sh`。 |
+| 想新增網頁管理 | 先完成 USB/IP 安裝並建置網頁，再選 Whiptail 選項 `7`。也可以直接執行 `install-pi.sh`。 |
 | 已能從同一區網開啟並操作管理頁面 | 沿用現有網址即可，無需重裝。 |
 
 ## 1. 安裝與使用 Whiptail 選單
@@ -47,12 +47,15 @@ sudo bash usbip-whiptail.sh
 3. 如果在另一台電腦建置，把下列檔案與目錄複製到樹莓派的同一個資料夾，保留相對路徑。如果在樹莓派建置，留在專案根目錄即可。
 
    ```text
+   usbip-whiptail.sh   （用新版 Whiptail 選單安裝時需要）
    install-pi.sh
    backend/server.py
    build/web/          （整個資料夾）
    ```
 
-4. 在樹莓派進入含有 `install-pi.sh` 的資料夾。用 `ip -4 -br addr` 查詢區網 IPv4 位址，將下列指令中的範例 IP 換成樹莓派的實際 IP，再執行：
+4. 在樹莓派進入含有 `install-pi.sh` 的資料夾。執行 `sudo bash usbip-whiptail.sh`，選 `7`「安裝網頁管理介面（選用）」，再輸入專案路徑及樹莓派的區網 IPv4 位址。可先用 `ip -4 -br addr` 查詢位址。如果原本已裝好 USB/IP，直接從下載的新版腳本開選單即可。
+
+   也可以在同一個資料夾直接執行安裝指令，將範例 IP 換成樹莓派的實際位址：
 
    ```sh
    sudo bash install-pi.sh 192.168.123.248
