@@ -1,23 +1,24 @@
 # USBIP-PLUS
 
-在樹莓派上分享 USB 裝置。可用 Whiptail 終端機選單管理，也可另外安裝區網網頁介面。
+在一般 Linux 主機或樹莓派上分享 USB 裝置。可用 Whiptail 終端機選單管理，樹莓派也可以依本指南加裝區網網頁介面。
 
 | 你的情況 | 該怎麼做 |
 | --- | --- |
 | 已有 Whiptail 選單，只想用終端機管理 | 選 `5` 查看 USB/IP 服務狀態。服務已在執行就可以繼續使用，無需執行 `install-pi.sh`。 |
-| 第一次安裝 USB/IP | 用 Whiptail 選項 `2` 安裝，再用選項 `3` 設定要自動綁定的裝置。 |
+| 第一次在一般 Linux 主機安裝 USB/IP | 選 `1` 安裝 Linux 伺服器套件與自動綁定服務。此選項使用 Ubuntu 的通用核心工具套件。 |
+| 第一次在樹莓派安裝 USB/IP | 選 `2` 安裝樹莓派伺服器套件與自動綁定服務。 |
 | 想新增網頁管理 | 先完成 USB/IP 安裝，再依下方步驟執行 `install-pi.sh`。 |
 | 已能從同一區網開啟並操作管理頁面 | 沿用現有網址即可，無需重裝。 |
 
 ## 1. 安裝與使用 Whiptail 選單
 
-如果樹莓派已安裝 Whiptail 管理腳本，可直接開啟：
+如果主機已安裝 Whiptail 管理腳本，可直接開啟：
 
 ```sh
 sudo /usr/local/sbin/usbip-whiptail
 ```
 
-第一次安裝時，在樹莓派下載專案並執行腳本：
+第一次安裝時，在要分享 USB 裝置的 Linux 主機或樹莓派上下載專案並執行腳本：
 
 ```sh
 git clone https://github.com/sos19941015/USBIP-PLUS.git
@@ -25,13 +26,15 @@ cd USBIP-PLUS
 sudo bash usbip-whiptail.sh
 ```
 
-1. 選 `2` 安裝樹莓派伺服器套件與自動綁定服務。安裝後，`usbip-server.service` 會立即啟動，之後每次開機也會自動啟動。
+1. 依作業系統選擇安裝方式。
+   - **一般 Linux 主機（Ubuntu 通用核心）** 選 `1`。腳本使用 `apt-get` 安裝 `linux-tools-generic` 和 `linux-cloud-tools-generic`。其他 Linux 發行版需依各自的套件與核心環境準備 `usbip`、`usbipd` 和所需核心模組，不能直接套用這個套件安裝流程。
+   - **樹莓派（Raspberry Pi OS）** 選 `2`。腳本使用 `apt-get` 安裝 `usbip`、`hwdata`、`usbutils` 和 `whiptail`。
 2. 插入要分享的 USB 裝置，選 `3`，用空白鍵勾選裝置並確認。儲存後會嘗試立即綁定，之後插入符合規則的裝置也會自動綁定。
 3. 選 `5` 查看 USB/IP 服務與匯出狀態。
 
-USB/IP 服務由 systemd 管理。裝置插入時，由 udev 觸發自動綁定。Whiptail 選單需要手動開啟。
+兩種安裝方式都會透過 systemd 立即啟動 `usbip-server.service`，並設定每次開機自動啟動。裝置插入時，由 udev 觸發自動綁定。Whiptail 選單需要手動開啟。WSL 可用來看選單，伺服器安裝需要在原生 Linux 環境執行。
 
-## 2. 加裝網頁管理介面（選用）
+## 2. 在樹莓派加裝網頁管理介面（選用）
 
 1. 先確認樹莓派已完成上面的 USB/IP 安裝。
 2. 在裝有 Flutter 的電腦上，從含有 `pubspec.yaml` 的 `USBIP-PLUS` 專案根目錄建置網頁：
@@ -61,7 +64,7 @@ USB/IP 服務由 systemd 管理。裝置插入時，由 udev 觸發自動綁定�
 
 ## 確認開機自動啟動與目前狀態
 
-在樹莓派執行：
+在 USB/IP 主機執行：
 
 ```sh
 systemctl is-enabled usbip-server.service usbip-web-manager.service
